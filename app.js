@@ -27,6 +27,7 @@ const story = {
 };
 
 const content = document.querySelector('#story-content');
+const history = [];
 
 function showScene(id) {
   const scene = story[id];
@@ -34,13 +35,50 @@ function showScene(id) {
   paragraph.textContent = scene.text;
   content.replaceChildren(paragraph);
 
-  const choices = scene.choices ?? [{ label: 'Пройти ещё раз', next: 'decision' }];
-  for (const choice of choices) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = choice.label;
-    button.addEventListener('click', () => showScene(choice.next));
-    content.append(button);
+  if (history.length) {
+    const summary = document.createElement('div');
+    summary.className = 'story-history';
+    const heading = document.createElement('h3');
+    heading.textContent = 'Твой путь';
+    const list = document.createElement('ol');
+    for (const entry of history) {
+      const item = document.createElement('li');
+      item.textContent = entry.label;
+      list.append(item);
+    }
+    summary.append(heading, list);
+    content.append(summary);
+  }
+
+  if (scene.choices) {
+    for (const choice of scene.choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = choice.label;
+      button.addEventListener('click', () => {
+        history.push({ scene: id, label: choice.label });
+        showScene(choice.next);
+      });
+      content.append(button);
+    }
+  } else {
+    const restart = document.createElement('button');
+    restart.type = 'button';
+    restart.textContent = 'Начать заново';
+    restart.addEventListener('click', () => {
+      history.length = 0;
+      showScene('decision');
+    });
+    content.append(restart);
+  }
+
+  if (history.length) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'back-button';
+    back.textContent = '← Вернуться к предыдущему выбору';
+    back.addEventListener('click', () => showScene(history.pop().scene));
+    content.append(back);
   }
 }
 
