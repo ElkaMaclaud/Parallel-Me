@@ -1,0 +1,32 @@
+<main>
+  <p class="eyebrow">Parallel Me <span aria-hidden="true">✦</span> альтернативная жизнь</p>
+  <h1>А что, если бы ты выбрала <span>другой путь?</span></h1>
+  <p class="description">Исследуй альтернативные версии своей жизни и узнай, к чему приведут твои решения.</p>
+  <section class="story" aria-labelledby="story-title">
+    <p class="story-label">Первая история · переезд</p>
+    <h2 id="story-title">Город, в котором тебя ещё никто не знает</h2>
+    <div id="story-content" aria-live="polite">
+      @if (sceneId(); as id) {
+        <p>{{ story[id].text }}</p>
+        @if (history().length) {
+          <div class="story-history"><h3>Твой путь</h3><ol>
+            @for (entry of history(); track $index) { <li>{{ entry.label }}</li> }
+          </ol></div>
+        }
+        @if (story[id].choices; as choices) {
+          @for (choice of choices; track choice.next) {
+            <button type="button" (click)="choose(id, choice)">{{ choice.label }}</button>
+          }
+        } @else {
+          <button type="button" (click)="start()">Начать заново</button>
+        }
+        @if (history().length) {
+          <button type="button" class="back-button" (click)="back()">← Вернуться к предыдущему выбору</button>
+        }
+      } @else {
+        <p>Тебе предлагают работу в другом городе. Контракт на год, знакомых там нет, а ответ нужен до пятницы.</p>
+        <button type="button" (click)="start()">Начать историю <span aria-hidden="true">→</span></button>
+      }
+    </div>
+  </section>
+</main>

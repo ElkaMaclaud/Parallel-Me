@@ -1,4 +1,17 @@
-const story = {
+import { Component, signal } from '@angular/core';
+
+type SceneId = 'decision' | 'move' | 'stay' | 'community' | 'solitude' | 'project' | 'reflection';
+type Choice = { label: string; next: SceneId };
+type Scene = { text: string; choices?: Choice[] };
+
+@Component({
+  selector: 'app-root',
+  imports: [],
+  templateUrl: './app.html',
+  styleUrl: './app.css',
+})
+export class App {
+  readonly story: Record<SceneId, Scene> = {
   decision: {
     text: 'До ответа осталось два дня. Как ты поступишь?',
     choices: [
@@ -25,61 +38,25 @@ const story = {
   project: { text: 'Проект растёт медленно и требует свободных вечеров. Зато вы с подругой учитесь новому, а привычный город открывается с неожиданной стороны.' },
   reflection: { text: 'Ты выделяешь время на себя и замечаешь, что больше всего скучаешь по творчеству. Первым шагом становятся занятия, которые ты давно откладывала.' },
 };
+  readonly sceneId = signal<SceneId | null>(null);
+  readonly history = signal<{ scene: SceneId; label: string }[]>([]);
 
-const content = document.querySelector('#story-content');
-const history = [];
-
-function showScene(id) {
-  const scene = story[id];
-  const paragraph = document.createElement('p');
-  paragraph.textContent = scene.text;
-  content.replaceChildren(paragraph);
-
-  if (history.length) {
-    const summary = document.createElement('div');
-    summary.className = 'story-history';
-    const heading = document.createElement('h3');
-    heading.textContent = 'Твой путь';
-    const list = document.createElement('ol');
-    for (const entry of history) {
-      const item = document.createElement('li');
-      item.textContent = entry.label;
-      list.append(item);
-    }
-    summary.append(heading, list);
-    content.append(summary);
+  start(): void {
+    this.history.set([]);
+    this.sceneId.set('decision');
   }
 
-  if (scene.choices) {
-    for (const choice of scene.choices) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = choice.label;
-      button.addEventListener('click', () => {
-        history.push({ scene: id, label: choice.label });
-        showScene(choice.next);
-      });
-      content.append(button);
-    }
-  } else {
-    const restart = document.createElement('button');
-    restart.type = 'button';
-    restart.textContent = 'Начать заново';
-    restart.addEventListener('click', () => {
-      history.length = 0;
-      showScene('decision');
-    });
-    content.append(restart);
+  choose(scene: SceneId, choice: Choice): void {
+    this.history.update((history) => [...history, { scene, label: choice.label }]);
+    this.sceneId.set(choice.next);
   }
 
-  if (history.length) {
-    const back = document.createElement('button');
-    back.type = 'button';
-    back.className = 'back-button';
-    back.textContent = '← Вернуться к предыдущему выбору';
-    back.addEventListener('click', () => showScene(history.pop().scene));
-    content.append(back);
+  back(): void {
+    const history = this.history();
+    const previous = history.at(-1);
+    if (previous) {
+      this.history.set(history.slice(0, -1));
+      this.sceneId.set(previous.scene);
+    }
   }
 }
-
-document.querySelector('#start-story').addEventListener('click', () => showScene('decision'));
