@@ -41,14 +41,43 @@ export class App {
   readonly sceneId = signal<SceneId | null>(null);
   readonly history = signal<{ scene: SceneId; label: string }[]>([]);
 
+  constructor() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('parallel-me-progress') ?? 'null');
+      if (!Array.isArray(saved)) return;
+      let scene: SceneId = 'decision';
+      const history: { scene: SceneId; label: string }[] = [];
+      for (const label of saved) {
+        const choice: Choice | undefined = this.story[scene].choices?.find((item) => item.label === label);
+        if (!choice) return;
+        history.push({ scene, label: choice.label });
+        scene = choice.next;
+      }
+      this.history.set(history);
+      this.sceneId.set(scene);
+    } catch {
+      // Storage may be unavailable or contain invalid data.
+    }
+  }
+
+  private save(): void {
+    try {
+      localStorage.setItem('parallel-me-progress', JSON.stringify(this.history().map((entry) => entry.label)));
+    } catch {
+      // The story remains playable if storage is unavailable.
+    }
+  }
+
   start(): void {
     this.history.set([]);
     this.sceneId.set('decision');
+    this.save();
   }
 
   choose(scene: SceneId, choice: Choice): void {
     this.history.update((history) => [...history, { scene, label: choice.label }]);
     this.sceneId.set(choice.next);
+    this.save();
   }
 
   back(): void {
@@ -57,6 +86,7 @@ export class App {
     if (previous) {
       this.history.set(history.slice(0, -1));
       this.sceneId.set(previous.scene);
+      this.save();
     }
   }
 }
